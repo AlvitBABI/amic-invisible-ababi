@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { api } from './api.js';
 import { I18nProvider, useI18n } from './i18n.js';
@@ -27,11 +27,16 @@ function Main() {
   const [draw, setDraw] = useState(null);
   const [adminToken, setAdminToken] = useState(null);
   const [session, setSession] = useState(null); // participant { slug, pin, data }
+  const started = useRef(false);
 
   useEffect(() => {
+    // Only once: a personal link must not trigger two logins (StrictMode runs effects twice in dev).
+    if (started.current) return;
+    started.current = true;
     const params = new URLSearchParams(window.location.search);
     const slug = params.get('draw');
     const urlToken = params.get('admin');
+    const urlPin = params.get('pin'); // personal link: ?draw=<slug>&pin=<pin>
     if (!slug) {
       setView('none');
       return;
@@ -44,8 +49,24 @@ function Main() {
           return;
         }
         setDraw(d);
+        // Don't leave the admin token or a PIN in the address bar.
+        if (urlToken || urlPin) setUrl(slug);
+        if (urlPin && !urlToken) {
+          try {
+            const res = await api.login(slug, urlPin);
+            if (res.role === 'admin') {
+              openAdmin(slug, res.admin_token);
+            } else {
+              setSession({ slug, pin: urlPin, data: res });
+              setView('participant');
+            }
+          } catch (err) {
+            toast(tError(err), 'error');
+            setView('login');
+          }
+          return;
+        }
         const token = urlToken || readToken(slug);
-        if (urlToken) setUrl(slug); // don't leave the admin token in the address bar
         if (token) {
           saveToken(slug, token);
           setAdminToken(token);

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Check, Eye, EyeOff, KeyRound, Loader2, LogOut, RefreshCw, Settings, Share2,
-  ShieldAlert, ShieldCheck, Sparkles, Trash2, UserPlus, Users,
+  Check, Eye, EyeOff, KeyRound, Link2, Loader2, LogOut, MessageCircle, Pencil, Phone, RefreshCw,
+  Settings, Share2, ShieldAlert, ShieldCheck, Sparkles, Trash2, UserPlus, Users, X,
 } from 'lucide-react';
 import { api } from '../api.js';
 import { useI18n } from '../i18n.js';
@@ -9,7 +9,20 @@ import { btn, card, CopyField, Footer, input, LanguageToggle, useConfirm, useToa
 
 const baseUrl = () => `${window.location.origin}${window.location.pathname}`;
 export const participantUrl = (slug) => `${baseUrl()}?draw=${encodeURIComponent(slug)}`;
+// Personal link: signs the participant in directly (see App.jsx).
+const personalUrl = (slug, pin) => `${participantUrl(slug)}&pin=${encodeURIComponent(pin)}`;
 const adminUrl = (slug, token) => `${participantUrl(slug)}&admin=${encodeURIComponent(token)}`;
+
+// Normalizes what the organizer types to E.164 (+34600111222). Numbers without
+// an international prefix are assumed to be Spanish. Returns null if invalid.
+export const normalizePhone = (raw) => {
+  let v = (raw || '').replace(/[\s\-().]/g, '');
+  if (!v) return '';
+  if (v.startsWith('00')) v = `+${v.slice(2)}`;
+  if (!v.startsWith('+')) v = `+34${v}`;
+  return /^\+[1-9]\d{6,14}$/.test(v) ? v : null;
+};
+const whatsappUrl = (phone, text) => `https://wa.me/${phone.replace('+', '')}?text=${encodeURIComponent(text)}`;
 
 const parseNames = (raw) => raw.split(/[\n,;]+/).map((n) => n.trim()).filter(Boolean);
 
@@ -230,6 +243,7 @@ export default function AdminPanel({ slug, token, onLogout, onUnauthorized }) {
                 participants={participants}
                 drawn={drawn}
                 busy={busy}
+                onSetPhone={(p, phone) => run(() => api.adminSetPhone(slug, token, p.id, phone), () => toast(t('phoneSaved')))}
                 onResetPin={async (p) => {
                   if (!(await confirm({ title: t('resetPinConfirmTitle', { name: p.name }), body: t('resetPinConfirmBody') }))) return;
                   run(() => api.adminResetPin(slug, token, p.id), (res) => toast(t('resetPinToast', { name: p.name, pin: res.pin })));
@@ -355,15 +369,157 @@ function Hidden({ value, visible, onToggle, showLabel, hideLabel, mono }) {
   );
 }
 
-function ParticipantTable({ className, slug, participants, drawn, busy, onResetPin, onRemove }) {
+function PhoneEditor({ participant, busy, onSave }) {
+  const { t, tError } = useI18n();
+  const toast = useToast();
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState('');
+
+  const start = () => {
+    setValue(participant.phone || '');
+    setEditing(true);
+  };
+
+  const submit = async (e) => {
+    e.preventDefault();
+    const phone = normalizePhone(value);
+    if (phone === null) {
+      toast(tError({ code: 'invalid_phone' }), 'error');
+      return;
+    }
+    if (phone === (participant.phone || '') || (await onSave(participant, phone))) setEditing(false);
+  };
+
+  if (!editing) {
+    return (
+      <button
+        onClick={start}
+        className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-normal text-[#87988A] hover:text-[#5BC58A] transition"
+        title={participant.phone ? t('editPhone') : t('addPhone')}
+      >
+        <Phone className="w-3 h-3" />
+        {participant.phone ? <span className="font-mono">{participant.phone}</span> : t('addPhone')}
+        {participant.phone && <Pencil className="w-3 h-3 opacity-60" />}
+      </button>
+    );
+  }
+
+  return (
+    <form onSubmit={submit} className="mt-1 space-y-1">
+      <div className="flex items-center gap-1">
+        <input
+          autoFocus
+          type="tel"
+          inputMode="tel"
+          autoComplete="off"
+          maxLength={24}
+          aria-label={t('phone')}
+          placeholder={t('phonePlaceholder')}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Escape') setEditing(false); }}
+          className="w-36 bg-[#071B14] border border-[#365A45] rounded-lg px-2 py-1 text-[11px] font-mono font-normal text-[#FFF9EC] placeholder-[#5E7363] focus:outline-none focus:ring-2 focus:ring-emerald-500"
+        />
+        <button type="submit" disabled={busy} className={btn.icon} aria-label={t('save')} title={t('save')}>
+          {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+        </button>
+        <button type="button" onClick={() => setEditing(false)} className={btn.icon} aria-label={t('cancel')} title={t('cancel')}>
+          <X className="w-3.5 h-3.5" />
+        </button>
+      </div>
+      <span className="block text-[10px] font-normal text-[#87988A]">{t('phoneHint')}</span>
+    </form>
+  );
+}
+
+// A real link (not window.open) so popup blockers leave it alone.
+function WhatsAppLink({ href, sent, onSent, label, className, children }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" onClick={onSent} className={className} aria-label={label} title={label}>
+      {children ?? (sent ? <Check className="w-3.5 h-3.5 text-[#5BC58A]" /> : <MessageCircle className="w-3.5 h-3.5" />)}
+    </a>
+  );
+}
+
+function SendAllDialog({ participants, sent, onSent, messageFor, onClose }) {
+  const { t } = useI18n();
+  const withPhone = participants.filter((p) => p.phone);
+  const withoutPhone = participants.filter((p) => !p.phone);
+  const sentCount = withPhone.filter((p) => sent[p.id]).length;
+
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  return (
+    <div className="fixed inset-0 z-[70] bg-black/60 flex items-center justify-center p-4" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="sendall-title"
+        className="bg-[#102B20] border border-[#294A38] rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4 max-h-[90vh] flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <h2 id="sendall-title" className="text-base font-bold text-[#FFF9EC]">{t('sendAllTitle')}</h2>
+            <p className="text-xs text-[#B6BDAF] mt-1 leading-relaxed">{t('sendAllDesc')}</p>
+          </div>
+          <button onClick={onClose} className={btn.icon} aria-label={t('close')}><X className="w-4 h-4" /></button>
+        </div>
+        <p className="text-xs text-[#5BC58A] font-semibold">{t('sendAllProgress', { sent: sentCount, total: withPhone.length })}</p>
+        <ul className="space-y-2 overflow-y-auto">
+          {withPhone.map((p) => (
+            <li key={p.id}>
+              <WhatsAppLink
+                href={whatsappUrl(p.phone, messageFor(p))}
+                sent={sent[p.id]}
+                onSent={() => onSent(p.id)}
+                label={`${t('sendWhatsApp')}: ${p.name}`}
+                className={`${sent[p.id] ? btn.secondary : btn.primary} w-full !justify-between`}
+              >
+                <span className="font-semibold truncate">{p.name}</span>
+                <span className="inline-flex items-center gap-1.5 shrink-0">
+                  {sent[p.id] ? <><Check className="w-3.5 h-3.5 text-[#5BC58A]" /> {t('sentMark')}</> : <MessageCircle className="w-3.5 h-3.5" />}
+                </span>
+              </WhatsAppLink>
+            </li>
+          ))}
+        </ul>
+        {withoutPhone.length > 0 && (
+          <p className="text-[11px] text-[#E9BD65]">{t('noPhoneList', { names: withoutPhone.map((p) => p.name).join(', ') })}</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ParticipantTable({ className, slug, participants, drawn, busy, onSetPhone, onResetPin, onRemove }) {
   const { t } = useI18n();
   const toast = useToast();
   const [shownPins, setShownPins] = useState({});
   const [shownRecipients, setShownRecipients] = useState({});
+  const [sent, setSent] = useState({}); // WhatsApp opened this session, per participant id
+  const [sendAllOpen, setSendAllOpen] = useState(false);
   const toggle = (setter, id) => setter((s) => ({ ...s, [id]: !s[id] }));
+  const markSent = (id) => setSent((s) => ({ ...s, [id]: true }));
+  const closeSendAll = useCallback(() => setSendAllOpen(false), []);
+
+  const messageFor = (p) => t('shareMessage', { name: p.name, url: personalUrl(slug, p.pin), pin: p.pin });
+
+  const copy = async (text, okMessage) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast(okMessage);
+    } catch {
+      toast(t('err_generic'), 'error');
+    }
+  };
 
   const share = async (p) => {
-    const text = t('shareMessage', { name: p.name, url: participantUrl(slug), pin: p.pin });
+    const text = messageFor(p);
     if (navigator.share) {
       try {
         await navigator.share({ text });
@@ -372,19 +528,21 @@ function ParticipantTable({ className, slug, participants, drawn, busy, onResetP
         if (err?.name === 'AbortError') return;
       }
     }
-    try {
-      await navigator.clipboard.writeText(text);
-      toast(t('shareCopied'));
-    } catch {
-      toast(t('err_generic'), 'error');
-    }
+    copy(text, t('shareCopied'));
   };
 
   return (
     <div className={`${card} ${className} space-y-4`}>
-      <div className="flex items-center justify-between border-b border-[#294A38] pb-3">
-        <h3 className="font-bold text-[#FFF9EC]">{t('tabParticipants')}</h3>
-        <span className="text-xs text-[#5BC58A]">{t('participantsCount', { n: participants.length })}</span>
+      <div className="flex items-center justify-between gap-2 border-b border-[#294A38] pb-3 flex-wrap">
+        <div className="flex items-baseline gap-3">
+          <h3 className="font-bold text-[#FFF9EC]">{t('tabParticipants')}</h3>
+          <span className="text-xs text-[#5BC58A]">{t('participantsCount', { n: participants.length })}</span>
+        </div>
+        {participants.length > 0 && (
+          <button onClick={() => setSendAllOpen(true)} className={btn.secondary}>
+            <MessageCircle className="w-3.5 h-3.5 text-[#5BC58A]" /> {t('sendAllBtn')}
+          </button>
+        )}
       </div>
 
       {participants.length === 0 ? (
@@ -404,18 +562,33 @@ function ParticipantTable({ className, slug, participants, drawn, busy, onResetP
             <tbody className="divide-y divide-[#1B3B2D]">
               {participants.map((p) => (
                 <tr key={p.id}>
-                  <td className="py-2.5 px-2 font-bold text-[#FFF9EC] break-words">{p.name}</td>
-                  <td className="py-2.5 px-2">
+                  <td className="py-2.5 px-2 font-bold text-[#FFF9EC] break-words align-top">
+                    <div>{p.name}</div>
+                    <PhoneEditor participant={p} busy={busy} onSave={onSetPhone} />
+                  </td>
+                  <td className="py-2.5 px-2 align-top">
                     <Hidden mono value={p.pin} visible={shownPins[p.id]} onToggle={() => toggle(setShownPins, p.id)} showLabel={t('showPin')} hideLabel={t('hidePin')} />
                   </td>
                   {drawn && (
-                    <td className="py-2.5 px-2">
+                    <td className="py-2.5 px-2 align-top">
                       <Hidden value={p.recipient_name} visible={shownRecipients[p.id]} onToggle={() => toggle(setShownRecipients, p.id)} showLabel={t('showRecipient')} hideLabel={t('hideRecipient')} />
                     </td>
                   )}
-                  <td className="py-2.5 px-2 text-center text-[#B6BDAF]">{p.wish_count}</td>
-                  <td className="py-2.5 px-2">
+                  <td className="py-2.5 px-2 text-center text-[#B6BDAF] align-top">{p.wish_count}</td>
+                  <td className="py-2.5 px-2 align-top">
                     <div className="flex justify-end gap-0.5">
+                      {p.phone ? (
+                        <WhatsAppLink
+                          href={whatsappUrl(p.phone, messageFor(p))}
+                          sent={sent[p.id]}
+                          onSent={() => markSent(p.id)}
+                          label={t('sendWhatsApp')}
+                          className={btn.icon}
+                        />
+                      ) : (
+                        <button disabled className={`${btn.icon} opacity-30`} aria-label={t('addPhoneFirst')} title={t('addPhoneFirst')}><MessageCircle className="w-3.5 h-3.5" /></button>
+                      )}
+                      <button onClick={() => copy(personalUrl(slug, p.pin), t('personalLinkCopied', { name: p.name }))} className={btn.icon} aria-label={t('copyPersonalLink')} title={t('copyPersonalLink')}><Link2 className="w-3.5 h-3.5" /></button>
                       <button onClick={() => share(p)} className={btn.icon} aria-label={t('sharePin')} title={t('sharePin')}><Share2 className="w-3.5 h-3.5" /></button>
                       <button disabled={busy} onClick={() => onResetPin(p)} className={btn.icon} aria-label={t('resetPin')} title={t('resetPin')}><KeyRound className="w-3.5 h-3.5" /></button>
                       <button disabled={busy} onClick={() => onRemove(p)} className={`${btn.icon} hover:text-[#E87575]`} aria-label={t('remove')} title={t('remove')}><Trash2 className="w-3.5 h-3.5" /></button>
@@ -426,6 +599,10 @@ function ParticipantTable({ className, slug, participants, drawn, busy, onResetP
             </tbody>
           </table>
         </div>
+      )}
+
+      {sendAllOpen && (
+        <SendAllDialog participants={participants} sent={sent} onSent={markSent} messageFor={messageFor} onClose={closeSendAll} />
       )}
     </div>
   );
