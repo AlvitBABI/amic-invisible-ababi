@@ -22,7 +22,9 @@ export const normalizePhone = (raw) => {
   if (!v.startsWith('+')) v = `+34${v}`;
   return /^\+[1-9]\d{6,14}$/.test(v) ? v : null;
 };
-const whatsappUrl = (phone, text) => `https://wa.me/${phone.replace('+', '')}?text=${encodeURIComponent(text)}`;
+// Not wa.me: its redirect turns emoji into "?" (U+FFFD). api.whatsapp.com keeps them.
+const whatsappUrl = (phone, text) =>
+  `https://api.whatsapp.com/send?phone=${phone.replace('+', '')}&text=${encodeURIComponent(text)}`;
 
 const parseNames = (raw) => raw.split(/[\n,;]+/).map((n) => n.trim()).filter(Boolean);
 
