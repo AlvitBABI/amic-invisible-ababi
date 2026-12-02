@@ -12,13 +12,14 @@ The interface is in Catalan (default) and English.
 
 1. Open the app and **create a draw**: give it a name, choose an organizer PIN (4–8 digits) and optionally set a budget and event date.
 2. **Add the participants**, one at a time or by pasting a list. Each person gets a random 4-digit PIN.
-3. **Run the draw** (3 people minimum). Everyone is placed in one random chain, so nobody gets themselves and no two people get each other.
-4. **Send each person their link.** There are a few ways to do it:
+3. Optionally, set **exclusions**: under each name, choose who that person must not gift to (for example, couples). Exclusions only work one way, so if two people shouldn't gift each other, add the exclusion on both of their rows.
+4. **Run the draw** (3 people minimum). Everyone is placed in one random chain, so nobody gets themselves, no two people get each other, and every exclusion is respected. If the exclusions make a draw impossible, the app says so.
+5. **Send each person their link.** There are a few ways to do it:
    - **WhatsApp:** add a phone number to each participant, then use the WhatsApp button on their row or **"Send links via WhatsApp"** to go through everyone. WhatsApp opens with the message already written; you just press send.
    - **Share / copy:** share a ready-made message, or copy someone's personal link.
    - **General link:** share the draw's link with everyone. Each person enters their own PIN.
 
-Once the draw has been run you can still add people late (only one existing assignment changes), remove people (the chain is relinked automatically), generate a new PIN for someone, or run the draw again.
+Once the draw has been run you can still add people late (only one existing assignment changes), remove people (the chain is relinked automatically), generate a new PIN for someone, or run the draw again. If you add exclusions after the draw and a current assignment breaks one, the panel warns you to run the draw again.
 
 Keep the **organizer emergency link** somewhere safe. It opens the organizer panel without the PIN.
 

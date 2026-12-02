@@ -100,6 +100,36 @@ export function ConfirmProvider({ children }) {
 export const useConfirm = () => useContext(ConfirmContext);
 
 // ---------------------------------------------------------------------------
+// Generic dialog: closes on Escape or a click outside
+// ---------------------------------------------------------------------------
+export function Modal({ title, onClose, children }) {
+  const { t } = useI18n();
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  return (
+    <div className="fixed inset-0 z-[70] bg-black/60 flex items-center justify-center p-4" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="bg-[#102B20] border border-[#294A38] rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4 max-h-[90vh] flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-2">
+          <h2 className="text-base font-bold text-[#FFF9EC]">{title}</h2>
+          <button onClick={onClose} className={btn.icon} aria-label={t('close')}><X className="w-4 h-4" /></button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Shared bits
 // ---------------------------------------------------------------------------
 export const btn = {

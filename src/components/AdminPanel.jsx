@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Check, Eye, EyeOff, KeyRound, Link2, Loader2, LogOut, MessageCircle, Pencil, Phone, RefreshCw,
+  AlertTriangle, Ban, Check, Eye, EyeOff, KeyRound, Link2, Loader2, LogOut, MessageCircle, Pencil, Phone, RefreshCw,
   Settings, Share2, ShieldAlert, ShieldCheck, Sparkles, Trash2, UserPlus, Users, X,
 } from 'lucide-react';
 import { api } from '../api.js';
 import { useI18n } from '../i18n.js';
-import { btn, card, CopyField, Footer, input, LanguageToggle, useConfirm, useToast } from './ui.jsx';
+import { btn, card, CopyField, Footer, input, LanguageToggle, Modal, useConfirm, useToast } from './ui.jsx';
 
 const baseUrl = () => `${window.location.origin}${window.location.pathname}`;
 export const participantUrl = (slug) => `${baseUrl()}?draw=${encodeURIComponent(slug)}`;
@@ -224,6 +224,11 @@ export default function AdminPanel({ slug, token, onLogout, onUnauthorized }) {
                       <Check className="w-4 h-4" /> {t('drawDone', { date: formatDate(draw.drawn_at) })}
                     </p>
                   )}
+                  {drawn && participants.some((p) => p.assignment_excluded) && (
+                    <p role="alert" className="text-xs text-[#E9BD65] bg-[#4A3519]/40 border border-[#D6AA52]/40 p-2.5 rounded-xl flex items-start gap-1.5">
+                      <AlertTriangle className="w-4 h-4 shrink-0" /> {t('exclusionsBroken')}
+                    </p>
+                  )}
                   <button
                     disabled={busy || participants.length < 3}
                     onClick={async () => {
@@ -245,6 +250,10 @@ export default function AdminPanel({ slug, token, onLogout, onUnauthorized }) {
                 participants={participants}
                 drawn={drawn}
                 busy={busy}
+                onSetExclusions={(p, ids) => run(() => api.adminSetExclusions(slug, token, p.id, ids), (res) => {
+                  const broken = drawn && res.participants.some((x) => x.id === p.id && x.assignment_excluded);
+                  toast(broken ? t('exclusionsBroken') : t('exclusionsSaved'), broken ? 'error' : 'success');
+                })}
                 onSetPhone={(p, phone) => run(() => api.adminSetPhone(slug, token, p.id, phone), () => toast(t('phoneSaved')))}
                 onResetPin={async (p) => {
                   if (!(await confirm({ title: t('resetPinConfirmTitle', { name: p.name }), body: t('resetPinConfirmBody') }))) return;
@@ -449,62 +458,82 @@ function SendAllDialog({ participants, sent, onSent, messageFor, onClose }) {
   const withoutPhone = participants.filter((p) => !p.phone);
   const sentCount = withPhone.filter((p) => sent[p.id]).length;
 
-  useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
   return (
-    <div className="fixed inset-0 z-[70] bg-black/60 flex items-center justify-center p-4" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="sendall-title"
-        className="bg-[#102B20] border border-[#294A38] rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4 max-h-[90vh] flex flex-col"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <h2 id="sendall-title" className="text-base font-bold text-[#FFF9EC]">{t('sendAllTitle')}</h2>
-            <p className="text-xs text-[#B6BDAF] mt-1 leading-relaxed">{t('sendAllDesc')}</p>
-          </div>
-          <button onClick={onClose} className={btn.icon} aria-label={t('close')}><X className="w-4 h-4" /></button>
-        </div>
-        <p className="text-xs text-[#5BC58A] font-semibold">{t('sendAllProgress', { sent: sentCount, total: withPhone.length })}</p>
-        <ul className="space-y-2 overflow-y-auto">
-          {withPhone.map((p) => (
-            <li key={p.id}>
-              <WhatsAppLink
-                href={whatsappUrl(p.phone, messageFor(p))}
-                sent={sent[p.id]}
-                onSent={() => onSent(p.id)}
-                label={`${t('sendWhatsApp')}: ${p.name}`}
-                className={`${sent[p.id] ? btn.secondary : btn.primary} w-full !justify-between`}
-              >
-                <span className="font-semibold truncate">{p.name}</span>
-                <span className="inline-flex items-center gap-1.5 shrink-0">
-                  {sent[p.id] ? <><Check className="w-3.5 h-3.5 text-[#5BC58A]" /> {t('sentMark')}</> : <MessageCircle className="w-3.5 h-3.5" />}
-                </span>
-              </WhatsAppLink>
-            </li>
-          ))}
-        </ul>
-        {withoutPhone.length > 0 && (
-          <p className="text-[11px] text-[#E9BD65]">{t('noPhoneList', { names: withoutPhone.map((p) => p.name).join(', ') })}</p>
-        )}
-      </div>
-    </div>
+    <Modal title={t('sendAllTitle')} onClose={onClose}>
+      <p className="text-xs text-[#B6BDAF] leading-relaxed">{t('sendAllDesc')}</p>
+      <p className="text-xs text-[#5BC58A] font-semibold">{t('sendAllProgress', { sent: sentCount, total: withPhone.length })}</p>
+      <ul className="space-y-2 overflow-y-auto">
+        {withPhone.map((p) => (
+          <li key={p.id}>
+            <WhatsAppLink
+              href={whatsappUrl(p.phone, messageFor(p))}
+              sent={sent[p.id]}
+              onSent={() => onSent(p.id)}
+              label={`${t('sendWhatsApp')}: ${p.name}`}
+              className={`${sent[p.id] ? btn.secondary : btn.primary} w-full !justify-between`}
+            >
+              <span className="font-semibold truncate">{p.name}</span>
+              <span className="inline-flex items-center gap-1.5 shrink-0">
+                {sent[p.id] ? <><Check className="w-3.5 h-3.5 text-[#5BC58A]" /> {t('sentMark')}</> : <MessageCircle className="w-3.5 h-3.5" />}
+              </span>
+            </WhatsAppLink>
+          </li>
+        ))}
+      </ul>
+      {withoutPhone.length > 0 && (
+        <p className="text-[11px] text-[#E9BD65]">{t('noPhoneList', { names: withoutPhone.map((p) => p.name).join(', ') })}</p>
+      )}
+    </Modal>
   );
 }
 
-function ParticipantTable({ className, slug, participants, drawn, busy, onSetPhone, onResetPin, onRemove }) {
+function ExclusionsDialog({ participant, participants, busy, onSave, onClose }) {
+  const { t } = useI18n();
+  const [selected, setSelected] = useState(() => new Set(participant.excluded_ids));
+  const others = participants.filter((x) => x.id !== participant.id);
+  const toggleId = (id) => setSelected((s) => {
+    const next = new Set(s);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
+
+  const save = async () => {
+    if (await onSave(participant, [...selected])) onClose();
+  };
+
+  return (
+    <Modal title={t('exclusionsTitle', { name: participant.name })} onClose={onClose}>
+      <p className="text-xs text-[#B6BDAF] leading-relaxed">{t('exclusionsDesc', { name: participant.name })}</p>
+      <ul className="space-y-1 overflow-y-auto">
+        {others.map((x) => (
+          <li key={x.id}>
+            <label className="flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-[#1B3B2D] cursor-pointer text-xs text-[#FFF9EC]">
+              <input type="checkbox" checked={selected.has(x.id)} onChange={() => toggleId(x.id)} className="w-4 h-4 accent-[#C95757]" />
+              <span className="font-semibold break-words">{x.name}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      <div className="flex justify-end gap-2 pt-1">
+        <button onClick={onClose} className={btn.secondary}>{t('cancel')}</button>
+        <button onClick={save} disabled={busy} className={btn.primary}>
+          {busy && <Loader2 className="w-4 h-4 animate-spin" />} {t('save')}
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+function ParticipantTable({ className, slug, participants, drawn, busy, onSetExclusions, onSetPhone, onResetPin, onRemove }) {
   const { t } = useI18n();
   const toast = useToast();
   const [shownPins, setShownPins] = useState({});
   const [shownRecipients, setShownRecipients] = useState({});
   const [sent, setSent] = useState({}); // WhatsApp opened this session, per participant id
   const [sendAllOpen, setSendAllOpen] = useState(false);
+  const [exclusionsFor, setExclusionsFor] = useState(null); // participant id
+  const nameById = Object.fromEntries(participants.map((x) => [x.id, x.name]));
+  const closeExclusions = useCallback(() => setExclusionsFor(null), []);
   const toggle = (setter, id) => setter((s) => ({ ...s, [id]: !s[id] }));
   const markSent = (id) => setSent((s) => ({ ...s, [id]: true }));
   const closeSendAll = useCallback(() => setSendAllOpen(false), []);
@@ -565,8 +594,27 @@ function ParticipantTable({ className, slug, participants, drawn, busy, onSetPho
               {participants.map((p) => (
                 <tr key={p.id}>
                   <td className="py-2.5 px-2 font-bold text-[#FFF9EC] break-words align-top">
-                    <div>{p.name}</div>
+                    <div className="flex items-center gap-1.5">
+                      {p.name}
+                      {drawn && p.assignment_excluded && (
+                        <span title={t('assignmentExcluded')} aria-label={t('assignmentExcluded')}><AlertTriangle className="w-3.5 h-3.5 text-[#E9BD65]" /></span>
+                      )}
+                    </div>
                     <PhoneEditor participant={p} busy={busy} onSave={onSetPhone} />
+                    {participants.length > 1 && (
+                      <button
+                        onClick={() => setExclusionsFor(p.id)}
+                        className={`mt-0.5 flex items-start gap-1 text-left text-[11px] font-normal transition ${p.excluded_ids.length ? 'text-[#E87575] hover:text-[#FF9C9C]' : 'text-[#87988A] hover:text-[#5BC58A]'}`}
+                        title={t('editExclusions')}
+                      >
+                        <Ban className="w-3 h-3 mt-0.5 shrink-0" />
+                        <span>
+                          {p.excluded_ids.length
+                            ? t('notTo', { names: p.excluded_ids.map((id) => nameById[id]).filter(Boolean).join(', ') })
+                            : t('addExclusions')}
+                        </span>
+                      </button>
+                    )}
                   </td>
                   <td className="py-2.5 px-2 align-top">
                     <Hidden mono value={p.pin} visible={shownPins[p.id]} onToggle={() => toggle(setShownPins, p.id)} showLabel={t('showPin')} hideLabel={t('hidePin')} />
@@ -601,6 +649,16 @@ function ParticipantTable({ className, slug, participants, drawn, busy, onSetPho
             </tbody>
           </table>
         </div>
+      )}
+
+      {exclusionsFor && participants.some((x) => x.id === exclusionsFor) && (
+        <ExclusionsDialog
+          participant={participants.find((x) => x.id === exclusionsFor)}
+          participants={participants}
+          busy={busy}
+          onSave={onSetExclusions}
+          onClose={closeExclusions}
+        />
       )}
 
       {sendAllOpen && (
