@@ -85,16 +85,14 @@ export function CreateDraw({ onCreated, onCancel }) {
             />
             <span className="block text-[10px] text-[#87988A] mt-1">{t('adminPinHint')}</span>
           </label>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block">
-              <span className="block text-xs text-[#B6BDAF] mb-1">{t('budgetEur')}</span>
-              <input type="number" min="0" step="0.01" inputMode="decimal" value={budget} onChange={(e) => setBudget(e.target.value)} className={input} />
-            </label>
-            <label className="block">
-              <span className="block text-xs text-[#B6BDAF] mb-1">{t('eventDate')}</span>
-              <input type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} className={`${input} [color-scheme:dark]`} />
-            </label>
-          </div>
+          <label className="block">
+            <span className="block text-xs text-[#B6BDAF] mb-1">{t('budget')}</span>
+            <textarea rows={2} maxLength={200} value={budget} onChange={(e) => setBudget(e.target.value)} placeholder={t('budgetPlaceholder')} className={`${input} resize-y`} />
+          </label>
+          <label className="block">
+            <span className="block text-xs text-[#B6BDAF] mb-1">{t('eventDate')}</span>
+            <input type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} className={`${input} [color-scheme:dark]`} />
+          </label>
 
           {error && <p role="alert" className="text-xs text-[#E87575] bg-[#521E25]/60 border border-[#C95757]/40 p-2.5 rounded-xl">{error}</p>}
 
@@ -756,16 +754,14 @@ function SettingsForm({ draw, busy, onSave }) {
         <span className="block text-xs text-[#B6BDAF] mb-1">{t('drawName')}</span>
         <input required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} className={input} />
       </label>
-      <div className="grid grid-cols-2 gap-3">
-        <label className="block">
-          <span className="block text-xs text-[#B6BDAF] mb-1">{t('budgetEur')}</span>
-          <input type="number" min="0" step="0.01" inputMode="decimal" value={budget} onChange={(e) => setBudget(e.target.value)} className={input} />
+      <label className="block">
+          <span className="block text-xs text-[#B6BDAF] mb-1">{t('budget')}</span>
+          <textarea rows={2} maxLength={200} value={budget} onChange={(e) => setBudget(e.target.value)} placeholder={t('budgetPlaceholder')} className={`${input} resize-y`} />
         </label>
-        <label className="block">
-          <span className="block text-xs text-[#B6BDAF] mb-1">{t('eventDate')}</span>
-          <input type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} className={`${input} [color-scheme:dark]`} />
-        </label>
-      </div>
+      <label className="block">
+        <span className="block text-xs text-[#B6BDAF] mb-1">{t('eventDate')}</span>
+        <input type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} className={`${input} [color-scheme:dark]`} />
+      </label>
       <label className="block">
         <span className="block text-xs text-[#B6BDAF] mb-1">{t('newAdminPin')}</span>
         <input

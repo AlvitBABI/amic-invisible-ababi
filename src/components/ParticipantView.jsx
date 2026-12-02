@@ -7,7 +7,7 @@ import { btn, card, Footer, input, LanguageToggle, useToast } from './ui.jsx';
 const MAX_WISH = 200;
 
 export default function ParticipantView({ session, onLogout }) {
-  const { t, tError, formatMoney, formatDate } = useI18n();
+  const { t, tError, formatDate } = useI18n();
   const toast = useToast();
   const { slug, pin, data } = session;
   const [revealed, setRevealed] = useState(false);
@@ -67,12 +67,14 @@ export default function ParticipantView({ session, onLogout }) {
       </header>
 
       <main className="max-w-xl w-full mx-auto px-4 pt-6 space-y-6 flex-1">
-        <div className="bg-[#102B20] border border-[#294A38] px-4 py-3 rounded-2xl text-xs text-[#D6D0BF] flex flex-wrap justify-between gap-2">
-          <span>{t('connectedAs', { name: data.name })}</span>
-          <span className="flex gap-3">
-            {draw.budget != null && <span>{t('budget')}: <strong className="text-[#E9BD65]">{formatMoney(draw.budget)}</strong></span>}
+        <div className="bg-[#102B20] border border-[#294A38] px-4 py-3 rounded-2xl text-xs text-[#D6D0BF] space-y-2">
+          <div className="flex flex-wrap justify-between gap-2">
+            <span>{t('connectedAs', { name: data.name })}</span>
             {draw.event_date && <span>{t('date')}: <strong className="text-[#5BC58A]">{formatDate(draw.event_date)}</strong></span>}
-          </span>
+          </div>
+          {draw.budget != null && (
+            <p className="whitespace-pre-line break-words border-t border-[#294A38] pt-2">{t('budget')}: <strong className="text-[#E9BD65]">{draw.budget}</strong></p>
+          )}
         </div>
 
         <section className={`${card} text-center space-y-6`}>

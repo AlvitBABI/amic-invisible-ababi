@@ -57,7 +57,7 @@ export function NoDrawScreen({ notFound, onCreateNew }) {
 }
 
 export default function LoginScreen({ draw, onParticipant, onAdmin, onCreateNew }) {
-  const { t, tError, formatMoney, formatDate } = useI18n();
+  const { t, tError, formatDate } = useI18n();
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -113,9 +113,11 @@ export default function LoginScreen({ draw, onParticipant, onAdmin, onCreateNew 
         </button>
 
         {(draw.budget != null || draw.event_date) && (
-          <div className="pt-3 border-t border-[#294A38] text-xs text-[#B6BDAF] flex justify-center gap-4 flex-wrap">
-            {draw.budget != null && <span>{t('budget')}: <strong className="text-[#E9BD65]">{formatMoney(draw.budget)}</strong></span>}
-            {draw.event_date && <span>{t('date')}: <strong className="text-[#5BC58A]">{formatDate(draw.event_date)}</strong></span>}
+          <div className="pt-3 border-t border-[#294A38] text-xs text-[#B6BDAF] space-y-1.5">
+            {draw.event_date && <p>{t('date')}: <strong className="text-[#5BC58A]">{formatDate(draw.event_date)}</strong></p>}
+            {draw.budget != null && (
+              <p className="whitespace-pre-line break-words">{t('budget')}: <strong className="text-[#E9BD65]">{draw.budget}</strong></p>
+            )}
           </div>
         )}
       </form>

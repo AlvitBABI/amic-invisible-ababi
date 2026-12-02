@@ -62,7 +62,7 @@ const translations = {
     adminPin: "PIN d'organitzador",
     adminPinHint: '4 a 8 dígits. Diferent dels PINs dels participants.',
     eventDate: "Data de l'esdeveniment",
-    budgetEur: 'Pressupost (€)',
+    budgetPlaceholder: 'Ex: 20-30 €, millor alguna cosa feta a mà',
     createBtn: 'Crear sorteig',
     creating: 'Creant...',
     drawCreated: 'Sorteig creat!',
@@ -163,7 +163,7 @@ const translations = {
     err_min_3: 'Calen almenys 3 participants.',
     err_invalid_text: 'El suggeriment ha de tenir entre 1 i 200 caràcters.',
     err_too_many_items: 'Has arribat al màxim de 50 suggeriments.',
-    err_invalid_budget: 'Pressupost no vàlid.',
+    err_invalid_budget: 'El pressupost pot tenir com a màxim 200 caràcters.',
     err_pin_in_use: 'Aquest PIN ja el fa servir un participant.',
     err_reset_first: 'Primer reinicia el sorteig.',
     err_no_valid_draw: "No hi ha cap sorteig possible amb aquestes exclusions. Treu-ne alguna i torna-ho a provar.",
@@ -227,7 +227,7 @@ const translations = {
     adminPin: 'Organizer PIN',
     adminPinHint: "4 to 8 digits. Must differ from participants' PINs.",
     eventDate: 'Event date',
-    budgetEur: 'Budget (€)',
+    budgetPlaceholder: 'E.g. €20-30, ideally something handmade',
     createBtn: 'Create draw',
     creating: 'Creating...',
     drawCreated: 'Draw created!',
@@ -326,7 +326,7 @@ const translations = {
     err_min_3: 'At least 3 participants are required.',
     err_invalid_text: 'Suggestions must be 1 to 200 characters.',
     err_too_many_items: "You've reached the limit of 50 suggestions.",
-    err_invalid_budget: 'Invalid budget.',
+    err_invalid_budget: 'The budget can be at most 200 characters.',
     err_pin_in_use: 'A participant already uses this PIN.',
     err_reset_first: 'Reset the draw first.',
     err_no_valid_draw: 'No draw is possible with these exclusions. Remove some and try again.',
@@ -368,10 +368,6 @@ export function I18nProvider({ children }) {
     return t(`err_${code}`, { detail: err?.detail ?? '' });
   }, [lang, t]);
 
-  const formatMoney = useCallback((n) => (
-    n == null ? '' : new Intl.NumberFormat(lang, { style: 'currency', currency: 'EUR' }).format(n)
-  ), [lang]);
-
   const formatDate = useCallback((iso) => {
     if (!iso) return '';
     const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
@@ -379,9 +375,9 @@ export function I18nProvider({ children }) {
   }, [lang]);
 
   const value = useMemo(() => ({
-    lang, setLang, t, tError, formatMoney, formatDate,
+    lang, setLang, t, tError, formatDate,
     toggleLang: () => setLang((l) => (l === 'ca' ? 'en' : 'ca')),
-  }), [lang, t, tError, formatMoney, formatDate]);
+  }), [lang, t, tError, formatDate]);
 
   return createElement(I18nContext.Provider, { value }, children);
 }

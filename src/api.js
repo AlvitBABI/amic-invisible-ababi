@@ -38,7 +38,7 @@ async function call(fn, args) {
   return data;
 }
 
-const toBudget = (v) => (v === '' || v == null ? null : Number(v));
+const toBudget = (v) => (v == null || !String(v).trim() ? null : String(v).trim());
 const toDate = (v) => v || null;
 
 export const api = {
