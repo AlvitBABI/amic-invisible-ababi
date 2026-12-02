@@ -83,6 +83,11 @@ function Main() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Browser tab title: "<draw name> · Amic Invisible".
+  useEffect(() => {
+    document.title = draw?.name ? `${draw.name} · ${t('appTitle')}` : t('appTitle');
+  }, [draw, t]);
+
   const openAdmin = (slug, token) => {
     saveToken(slug, token);
     setAdminToken(token);

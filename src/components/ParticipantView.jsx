@@ -52,7 +52,10 @@ export default function ParticipantView({ session, onLogout }) {
             <div className="bg-gradient-to-tr from-[#167344] to-[#8F2635] p-2 rounded-xl text-[#FFF9EC] shrink-0">
               <Gift className="w-5 h-5" />
             </div>
-            <span className="font-bold text-[#D7F2DE] truncate">{t('appTitle')}</span>
+            <div className="min-w-0 leading-tight">
+              <p className="font-bold text-[#FFF9EC] truncate">{draw.name || draw.slug}</p>
+              <p className="text-[10px] uppercase tracking-widest text-[#87988A] truncate">{t('appTitle')}</p>
+            </div>
           </div>
           <div className="flex items-center gap-2">
             <LanguageToggle />

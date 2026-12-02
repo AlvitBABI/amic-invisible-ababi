@@ -135,6 +135,12 @@ export default function AdminPanel({ slug, token, onLogout, onUnauthorized }) {
 
   useEffect(() => { reload(); }, [reload]);
 
+  // Keep the tab title in step when the organizer renames the draw.
+  const drawName = state?.draw.name;
+  useEffect(() => {
+    if (drawName) document.title = `${drawName} · ${t('appTitle')}`;
+  }, [drawName, t]);
+
   // Runs an admin action, then refreshes the data.
   const run = async (fn, onSuccess) => {
     setBusy(true);
@@ -172,8 +178,8 @@ export default function AdminPanel({ slug, token, onLogout, onUnauthorized }) {
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <h1 className="font-bold text-[#FFF9EC] truncate">{t('organizerPanel')}</h1>
-              <p className="text-xs text-[#B6BDAF] font-mono truncate">{draw.slug}</p>
+              <h1 className="font-bold text-[#FFF9EC] truncate">{draw.name || draw.slug}</h1>
+              <p className="text-xs text-[#B6BDAF] truncate">{t('organizerPanel')}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -257,8 +263,10 @@ export default function AdminPanel({ slug, token, onLogout, onUnauthorized }) {
                 className="md:col-span-2"
                 slug={draw.slug}
                 participants={participants}
+                drawName={draw.name || draw.slug}
                 drawn={drawn}
                 busy={busy}
+                onRename={(p, name) => run(() => api.adminRenameParticipant(slug, token, p.id, name), () => toast(t('renamedToast', { name })))}
                 onSetExclusions={(p, ids) => run(() => api.adminSetExclusions(slug, token, p.id, ids), () => toast(t('exclusionsSaved')))}
                 onSetPhone={(p, phone) => run(() => api.adminSetPhone(slug, token, p.id, phone), () => toast(t('phoneSaved')))}
                 onResetPin={async (p) => {
@@ -383,6 +391,56 @@ function Hidden({ value, visible, onToggle, showLabel, hideLabel, mono }) {
         {visible ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
       </button>
     </div>
+  );
+}
+
+function NameEditor({ participant, busy, onSave }) {
+  const { t } = useI18n();
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState('');
+
+  const submit = async (e) => {
+    e.preventDefault();
+    const name = value.trim().replace(/\s+/g, ' ');
+    if (!name) return;
+    if (name === participant.name || (await onSave(participant, name))) setEditing(false);
+  };
+
+  if (!editing) {
+    return (
+      <div className="group flex items-center gap-1">
+        <span>{participant.name}</span>
+        <button
+          onClick={() => { setValue(participant.name); setEditing(true); }}
+          className="text-[#5E7363] hover:text-[#5BC58A] p-0.5 rounded transition"
+          aria-label={t('renameLabel', { name: participant.name })}
+          title={t('rename')}
+        >
+          <Pencil className="w-3 h-3" />
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={submit} className="flex items-center gap-1">
+      <input
+        autoFocus
+        maxLength={60}
+        aria-label={t('colName')}
+        onFocus={(e) => e.target.select()}
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        onKeyDown={(e) => { if (e.key === 'Escape') setEditing(false); }}
+        className="w-36 bg-[#071B14] border border-[#365A45] rounded-lg px-2 py-1 text-xs font-bold text-[#FFF9EC] focus:outline-none focus:ring-2 focus:ring-emerald-500"
+      />
+      <button type="submit" disabled={busy || !value.trim()} className={btn.icon} aria-label={t('save')} title={t('save')}>
+        {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+      </button>
+      <button type="button" onClick={() => setEditing(false)} className={btn.icon} aria-label={t('cancel')} title={t('cancel')}>
+        <X className="w-3.5 h-3.5" />
+      </button>
+    </form>
   );
 }
 
@@ -530,7 +588,7 @@ function ExclusionsDialog({ participant, participants, busy, onSave, onClose }) 
   );
 }
 
-function ParticipantTable({ className, slug, participants, drawn, busy, onSetExclusions, onSetPhone, onResetPin, onRemove }) {
+function ParticipantTable({ className, slug, drawName, participants, drawn, busy, onRename, onSetExclusions, onSetPhone, onResetPin, onRemove }) {
   const { t } = useI18n();
   const toast = useToast();
   const [shownPins, setShownPins] = useState({});
@@ -544,7 +602,7 @@ function ParticipantTable({ className, slug, participants, drawn, busy, onSetExc
   const markSent = (id) => setSent((s) => ({ ...s, [id]: true }));
   const closeSendAll = useCallback(() => setSendAllOpen(false), []);
 
-  const messageFor = (p) => t('shareMessage', { name: p.name, url: personalUrl(slug, p.pin), pin: p.pin });
+  const messageFor = (p) => t('shareMessage', { name: p.name, draw: drawName, url: personalUrl(slug, p.pin), pin: p.pin });
 
   const copy = async (text, okMessage) => {
     try {
@@ -600,7 +658,7 @@ function ParticipantTable({ className, slug, participants, drawn, busy, onSetExc
               {participants.map((p) => (
                 <tr key={p.id}>
                   <td className="py-2.5 px-2 font-bold text-[#FFF9EC] break-words align-top">
-                    <div>{p.name}</div>
+                    <NameEditor participant={p} busy={busy} onSave={onRename} />
                     <PhoneEditor participant={p} busy={busy} onSave={onSetPhone} />
                     {drawn ? (
                       p.excluded_ids.length > 0 && (
@@ -678,13 +736,14 @@ function ParticipantTable({ className, slug, participants, drawn, busy, onSetExc
 
 function SettingsForm({ draw, busy, onSave }) {
   const { t } = useI18n();
+  const [name, setName] = useState(draw.name ?? '');
   const [budget, setBudget] = useState(draw.budget ?? '');
   const [eventDate, setEventDate] = useState(draw.event_date ?? '');
   const [newAdminPin, setNewAdminPin] = useState('');
 
   const submit = async (e) => {
     e.preventDefault();
-    if (await onSave({ budget, eventDate, newAdminPin })) setNewAdminPin('');
+    if (await onSave({ name: name.trim(), budget, eventDate, newAdminPin })) setNewAdminPin('');
   };
 
   return (
@@ -693,6 +752,10 @@ function SettingsForm({ draw, busy, onSave }) {
         <h2 className="text-lg font-bold text-[#FFF9EC]">{t('settingsTitle')}</h2>
         <p className="text-xs text-[#B6BDAF] mt-1">{t('settingsDesc')}</p>
       </div>
+      <label className="block">
+        <span className="block text-xs text-[#B6BDAF] mb-1">{t('drawName')}</span>
+        <input required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} className={input} />
+      </label>
       <div className="grid grid-cols-2 gap-3">
         <label className="block">
           <span className="block text-xs text-[#B6BDAF] mb-1">{t('budgetEur')}</span>
@@ -712,7 +775,7 @@ function SettingsForm({ draw, busy, onSave }) {
         />
         <span className="block text-[10px] text-[#87988A] mt-1">{t('newAdminPinHint')}</span>
       </label>
-      <button type="submit" disabled={busy} className={btn.primary}>
+      <button type="submit" disabled={busy || !name.trim()} className={btn.primary}>
         {busy && <Loader2 className="w-4 h-4 animate-spin" />} {t('save')}
       </button>
     </form>

@@ -4,7 +4,7 @@ import { api } from '../api.js';
 import { useI18n } from '../i18n.js';
 import { btn, card, Footer, LanguageToggle } from './ui.jsx';
 
-function Shell({ subtitle, children, onCreateNew }) {
+function Shell({ drawName, children, onCreateNew }) {
   const { t } = useI18n();
   return (
     <div className="min-h-screen bg-[#071B14] text-[#F8F3E7] flex flex-col p-4">
@@ -13,8 +13,14 @@ function Shell({ subtitle, children, onCreateNew }) {
         <div className="inline-flex items-center justify-center p-3 bg-[#123D29] border border-[#4BAE72]/40 rounded-2xl mb-3 shadow-lg text-[#5BC58A]">
           <Gift className="w-8 h-8" />
         </div>
-        <h1 className="text-2xl font-extrabold text-[#FFF9EC] tracking-tight">{t('appTitle')}</h1>
-        {subtitle && <p className="text-xs text-[#B6BDAF] mt-1">{subtitle}</p>}
+        {drawName ? (
+          <>
+            <p className="text-[11px] uppercase tracking-widest text-[#87988A] font-semibold">{t('appTitle')}</p>
+            <h1 className="text-2xl font-extrabold text-[#FFF9EC] tracking-tight break-words mt-1">{drawName}</h1>
+          </>
+        ) : (
+          <h1 className="text-2xl font-extrabold text-[#FFF9EC] tracking-tight">{t('appTitle')}</h1>
+        )}
       </header>
       <main className="max-w-md mx-auto w-full space-y-4 flex-1">
         {children}
@@ -75,7 +81,7 @@ export default function LoginScreen({ draw, onParticipant, onAdmin, onCreateNew 
   };
 
   return (
-    <Shell subtitle={t('activeDraw', { slug: draw.slug })} onCreateNew={onCreateNew}>
+    <Shell drawName={draw.name || draw.slug} onCreateNew={onCreateNew}>
       <form onSubmit={submit} className={`${card} space-y-5 text-center`}>
         <div>
           <h2 className="text-lg font-bold text-[#FFF9EC]">{t('loginTitle')}</h2>

@@ -10,8 +10,8 @@ The interface is in Catalan (default) and English.
 
 ### For the organizer
 
-1. Open the app and **create a draw**: give it a name, choose an organizer PIN (4–8 digits) and optionally set a budget and event date.
-2. **Add the participants**, one at a time or by pasting a list. Each person gets a random 4-digit PIN.
+1. Open the app and **create a draw**: give it a name, choose an organizer PIN (4–8 digits) and optionally set a budget and event date. The name is shown at the top of every page and in the WhatsApp message, and can be changed later in Settings.
+2. **Add the participants**, one at a time or by pasting a list. Each person gets a random 4-digit PIN. Use the pencil next to a name to rename someone.
 3. Optionally, set **exclusions**: under each name, choose who that person must not gift to (for example, couples). Exclusions only work one way, so if two people shouldn't gift each other, add the exclusion on both of their rows.
 4. **Run the draw** (3 people minimum). Everyone is placed in one random chain, so nobody gets themselves, no two people get each other, and every exclusion is respected. If the exclusions make a draw impossible, the app says so.
 5. **Send each person their link.** There are a few ways to do it:

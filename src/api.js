@@ -63,14 +63,17 @@ export const api = {
     call('admin_add_participants', { p_slug: slug, p_token: token, p_names: names }),
   adminRemoveParticipant: (slug, token, id) =>
     call('admin_remove_participant', { p_slug: slug, p_token: token, p_participant_id: id }),
-  adminUpdateSettings: (slug, token, { budget, eventDate, newAdminPin }) =>
+  adminUpdateSettings: (slug, token, { name, budget, eventDate, newAdminPin }) =>
     call('admin_update_settings', {
       p_slug: slug,
       p_token: token,
       p_budget: toBudget(budget),
       p_event_date: toDate(eventDate),
       p_new_admin_pin: newAdminPin || null,
+      p_name: name || null,
     }),
+  adminRenameParticipant: (slug, token, id, name) =>
+    call('admin_rename_participant', { p_slug: slug, p_token: token, p_participant_id: id, p_name: name }),
   adminResetPin: (slug, token, id) =>
     call('admin_reset_pin', { p_slug: slug, p_token: token, p_participant_id: id }),
   adminSetPhone: (slug, token, id, phone) =>
