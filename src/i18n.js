@@ -338,7 +338,19 @@ const translations = {
 const STORAGE_KEY = 'amic-invisible:lang';
 const SUPPORTED = Object.keys(translations);
 
+// A shared link can carry ?lang=ca|en. It wins over the saved choice and is
+// saved like a manual switch, so the browser keeps that language afterwards.
+function urlLang() {
+  try {
+    const v = new URLSearchParams(window.location.search).get('lang');
+    const code = v?.slice(0, 2).toLowerCase();
+    return SUPPORTED.includes(code) ? code : null;
+  } catch { return null; }
+}
+
 function initialLang() {
+  const fromUrl = urlLang();
+  if (fromUrl) return fromUrl;
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (SUPPORTED.includes(saved)) return saved;
@@ -350,6 +362,15 @@ const I18nContext = createContext(null);
 
 export function I18nProvider({ children }) {
   const [lang, setLang] = useState(initialLang);
+
+  // Drop ?lang from the address bar once applied, so a later manual switch
+  // isn't undone by a refresh.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('lang')) return;
+    url.searchParams.delete('lang');
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+  }, []);
 
   useEffect(() => {
     document.documentElement.lang = lang;

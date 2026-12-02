@@ -8,10 +8,12 @@ import { useI18n } from '../i18n.js';
 import { btn, card, CopyField, Footer, input, LanguageToggle, Modal, useConfirm, useToast } from './ui.jsx';
 
 const baseUrl = () => `${window.location.origin}${window.location.pathname}`;
-export const participantUrl = (slug) => `${baseUrl()}?draw=${encodeURIComponent(slug)}`;
+// Shared links carry the organizer's current language (?lang=), so whoever
+// opens them sees the app in that language (see i18n.js).
+export const participantUrl = (slug, lang) => `${baseUrl()}?draw=${encodeURIComponent(slug)}&lang=${lang}`;
 // Personal link: signs the participant in directly (see App.jsx).
-const personalUrl = (slug, pin) => `${participantUrl(slug)}&pin=${encodeURIComponent(pin)}`;
-const adminUrl = (slug, token) => `${participantUrl(slug)}&admin=${encodeURIComponent(token)}`;
+const personalUrl = (slug, lang, pin) => `${participantUrl(slug, lang)}&pin=${encodeURIComponent(pin)}`;
+const adminUrl = (slug, lang, token) => `${participantUrl(slug, lang)}&admin=${encodeURIComponent(token)}`;
 
 // Normalizes what the organizer types to E.164 (+34600111222). Numbers without
 // an international prefix are assumed to be Spanish. Returns null if invalid.
@@ -301,20 +303,20 @@ export default function AdminPanel({ slug, token, onLogout, onUnauthorized }) {
 }
 
 function LinksCard({ slug, token }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   return (
     <div className={`${card} space-y-4`}>
       <div className="space-y-2">
         <h2 className="text-sm font-bold text-[#FFF9EC]">{t('participantLink')}</h2>
         <p className="text-xs text-[#B6BDAF]">{t('participantLinkDesc')}</p>
-        <CopyField value={participantUrl(slug)} />
+        <CopyField value={participantUrl(slug, lang)} />
       </div>
       <div className="bg-[#4A3519]/40 border border-[#D6AA52]/40 p-4 rounded-2xl space-y-2">
         <div className="flex items-center gap-2 text-[#E9BD65] text-xs font-bold">
           <ShieldAlert className="w-4 h-4" /> {t('adminLink')}
         </div>
         <p className="text-[11px] text-[#D6C9A5]">{t('adminLinkDesc')}</p>
-        <CopyField value={adminUrl(slug, token)} tone="gold" />
+        <CopyField value={adminUrl(slug, lang, token)} tone="gold" />
       </div>
     </div>
   );
@@ -587,7 +589,7 @@ function ExclusionsDialog({ participant, participants, busy, onSave, onClose }) 
 }
 
 function ParticipantTable({ className, slug, drawName, participants, drawn, busy, onRename, onSetExclusions, onSetPhone, onResetPin, onRemove }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const toast = useToast();
   const [shownPins, setShownPins] = useState({});
   const [shownRecipients, setShownRecipients] = useState({});
@@ -600,7 +602,7 @@ function ParticipantTable({ className, slug, drawName, participants, drawn, busy
   const markSent = (id) => setSent((s) => ({ ...s, [id]: true }));
   const closeSendAll = useCallback(() => setSendAllOpen(false), []);
 
-  const messageFor = (p) => t('shareMessage', { name: p.name, draw: drawName, url: personalUrl(slug, p.pin), pin: p.pin });
+  const messageFor = (p) => t('shareMessage', { name: p.name, draw: drawName, url: personalUrl(slug, lang, p.pin), pin: p.pin });
 
   const copy = async (text, okMessage) => {
     try {
@@ -702,7 +704,7 @@ function ParticipantTable({ className, slug, drawName, participants, drawn, busy
                       ) : (
                         <button disabled className={`${btn.icon} opacity-30`} aria-label={t('addPhoneFirst')} title={t('addPhoneFirst')}><MessageCircle className="w-3.5 h-3.5" /></button>
                       )}
-                      <button onClick={() => copy(personalUrl(slug, p.pin), t('personalLinkCopied', { name: p.name }))} className={btn.icon} aria-label={t('copyPersonalLink')} title={t('copyPersonalLink')}><Link2 className="w-3.5 h-3.5" /></button>
+                      <button onClick={() => copy(personalUrl(slug, lang, p.pin), t('personalLinkCopied', { name: p.name }))} className={btn.icon} aria-label={t('copyPersonalLink')} title={t('copyPersonalLink')}><Link2 className="w-3.5 h-3.5" /></button>
                       <button onClick={() => share(p)} className={btn.icon} aria-label={t('sharePin')} title={t('sharePin')}><Share2 className="w-3.5 h-3.5" /></button>
                       <button disabled={busy} onClick={() => onResetPin(p)} className={btn.icon} aria-label={t('resetPin')} title={t('resetPin')}><KeyRound className="w-3.5 h-3.5" /></button>
                       <button disabled={busy} onClick={() => onRemove(p)} className={`${btn.icon} hover:text-[#E87575]`} aria-label={t('remove')} title={t('remove')}><Trash2 className="w-3.5 h-3.5" /></button>
