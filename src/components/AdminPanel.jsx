@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  AlertTriangle, Ban, Check, Eye, EyeOff, KeyRound, Link2, Loader2, LogOut, MessageCircle, Pencil, Phone, RefreshCw,
+  Ban, Check, Eye, EyeOff, KeyRound, Link2, Loader2, LogOut, MessageCircle, Pencil, Phone, RotateCcw,
   Settings, Share2, ShieldAlert, ShieldCheck, Sparkles, Trash2, UserPlus, Users, X,
 } from 'lucide-react';
 import { api } from '../api.js';
@@ -224,23 +224,32 @@ export default function AdminPanel({ slug, token, onLogout, onUnauthorized }) {
                       <Check className="w-4 h-4" /> {t('drawDone', { date: formatDate(draw.drawn_at) })}
                     </p>
                   )}
-                  {drawn && participants.some((p) => p.assignment_excluded) && (
-                    <p role="alert" className="text-xs text-[#E9BD65] bg-[#4A3519]/40 border border-[#D6AA52]/40 p-2.5 rounded-xl flex items-start gap-1.5">
-                      <AlertTriangle className="w-4 h-4 shrink-0" /> {t('exclusionsBroken')}
-                    </p>
+                  {drawn ? (
+                    <>
+                      <button
+                        disabled={busy}
+                        onClick={async () => {
+                          if (!(await confirm({ title: t('resetConfirmTitle'), body: t('resetConfirmBody'), danger: true, confirmLabel: t('resetDraw') }))) return;
+                          run(() => api.adminResetDraw(slug, token), () => toast(t('drawResetDoneToast')));
+                        }}
+                        className={`${btn.danger} w-full py-3`}
+                      >
+                        {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <RotateCcw className="w-4 h-4" />} {t('resetDraw')}
+                      </button>
+                      <p className="text-[11px] text-[#87988A] text-center">{t('resetHint')}</p>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        disabled={busy || participants.length < 3}
+                        onClick={() => run(() => api.adminRunDraw(slug, token), () => toast(t('drawRunToast')))}
+                        className={btn.hero}
+                      >
+                        {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4 text-[#F2D48B]" />} {t('runDraw')}
+                      </button>
+                      {participants.length < 3 && <p className="text-[11px] text-[#87988A] text-center">{t('min3Hint')}</p>}
+                    </>
                   )}
-                  <button
-                    disabled={busy || participants.length < 3}
-                    onClick={async () => {
-                      if (drawn && !(await confirm({ title: t('rerunConfirmTitle'), body: t('rerunConfirmBody'), danger: true, confirmLabel: t('rerunDraw') }))) return;
-                      run(() => api.adminRunDraw(slug, token), () => toast(t('drawRunToast')));
-                    }}
-                    className={btn.hero}
-                  >
-                    {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : drawn ? <RefreshCw className="w-4 h-4" /> : <Sparkles className="w-4 h-4 text-[#F2D48B]" />}
-                    {drawn ? t('rerunDraw') : t('runDraw')}
-                  </button>
-                  {participants.length < 3 && <p className="text-[11px] text-[#87988A] text-center">{t('min3Hint')}</p>}
                 </div>
               </div>
 
@@ -250,10 +259,7 @@ export default function AdminPanel({ slug, token, onLogout, onUnauthorized }) {
                 participants={participants}
                 drawn={drawn}
                 busy={busy}
-                onSetExclusions={(p, ids) => run(() => api.adminSetExclusions(slug, token, p.id, ids), (res) => {
-                  const broken = drawn && res.participants.some((x) => x.id === p.id && x.assignment_excluded);
-                  toast(broken ? t('exclusionsBroken') : t('exclusionsSaved'), broken ? 'error' : 'success');
-                })}
+                onSetExclusions={(p, ids) => run(() => api.adminSetExclusions(slug, token, p.id, ids), () => toast(t('exclusionsSaved')))}
                 onSetPhone={(p, phone) => run(() => api.adminSetPhone(slug, token, p.id, phone), () => toast(t('phoneSaved')))}
                 onResetPin={async (p) => {
                   if (!(await confirm({ title: t('resetPinConfirmTitle', { name: p.name }), body: t('resetPinConfirmBody') }))) return;
@@ -594,14 +600,16 @@ function ParticipantTable({ className, slug, participants, drawn, busy, onSetExc
               {participants.map((p) => (
                 <tr key={p.id}>
                   <td className="py-2.5 px-2 font-bold text-[#FFF9EC] break-words align-top">
-                    <div className="flex items-center gap-1.5">
-                      {p.name}
-                      {drawn && p.assignment_excluded && (
-                        <span title={t('assignmentExcluded')} aria-label={t('assignmentExcluded')}><AlertTriangle className="w-3.5 h-3.5 text-[#E9BD65]" /></span>
-                      )}
-                    </div>
+                    <div>{p.name}</div>
                     <PhoneEditor participant={p} busy={busy} onSave={onSetPhone} />
-                    {participants.length > 1 && (
+                    {drawn ? (
+                      p.excluded_ids.length > 0 && (
+                        <div className="mt-0.5 flex items-start gap-1 text-[11px] font-normal text-[#B57A7A]" title={t('exclusionsLocked')}>
+                          <Ban className="w-3 h-3 mt-0.5 shrink-0" />
+                          <span>{t('notTo', { names: p.excluded_ids.map((id) => nameById[id]).filter(Boolean).join(', ') })}</span>
+                        </div>
+                      )
+                    ) : participants.length > 1 && (
                       <button
                         onClick={() => setExclusionsFor(p.id)}
                         className={`mt-0.5 flex items-start gap-1 text-left text-[11px] font-normal transition ${p.excluded_ids.length ? 'text-[#E87575] hover:text-[#FF9C9C]' : 'text-[#87988A] hover:text-[#5BC58A]'}`}

@@ -13,7 +13,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
 const KNOWN_ERRORS = new Set([
   'unauthorized', 'not_found', 'rate_limited', 'invalid_pin', 'invalid_pin_format',
   'invalid_name', 'duplicate_name', 'too_many_participants', 'already_drawn',
-  'not_drawn', 'min_3', 'invalid_text', 'too_many_items', 'invalid_budget', 'pin_in_use', 'invalid_phone', 'no_valid_draw',
+  'not_drawn', 'min_3', 'invalid_text', 'too_many_items', 'invalid_budget', 'pin_in_use', 'invalid_phone', 'no_valid_draw', 'reset_first',
 ]);
 
 export class ApiError extends Error {
@@ -77,6 +77,7 @@ export const api = {
     call('admin_set_phone', { p_slug: slug, p_token: token, p_participant_id: id, p_phone: phone || null }),
   adminSetExclusions: (slug, token, id, excludedIds) =>
     call('admin_set_exclusions', { p_slug: slug, p_token: token, p_participant_id: id, p_excluded_ids: excludedIds }),
+  adminResetDraw: (slug, token) => call('admin_reset_draw', { p_slug: slug, p_token: token }),
   adminRunDraw: (slug, token) => call('admin_run_draw', { p_slug: slug, p_token: token }),
   adminAddLateParticipant: (slug, token, name) =>
     call('admin_add_late_participant', { p_slug: slug, p_token: token, p_name: name }),

@@ -19,7 +19,7 @@ The interface is in Catalan (default) and English.
    - **Share / copy:** share a ready-made message, or copy someone's personal link.
    - **General link:** share the draw's link with everyone. Each person enters their own PIN.
 
-Once the draw has been run you can still add people late (only one existing assignment changes), remove people (the chain is relinked automatically), generate a new PIN for someone, or run the draw again. If you add exclusions after the draw and a current assignment breaks one, the panel warns you to run the draw again.
+Once the draw has been run you can still add people late (only one existing assignment changes), remove people (the chain is relinked automatically), generate a new PIN for someone, or **reset** it. Resetting clears every assignment but keeps participants, PINs, wishlists and exclusions; you can then change the participants or exclusions and run the draw again. Exclusions can only be changed while the draw is not run.
 
 Keep the **organizer emergency link** somewhere safe. It opens the organizer panel without the PIN.
 
