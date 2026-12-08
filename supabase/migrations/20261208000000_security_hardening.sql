@@ -20,7 +20,7 @@
 --    - when the participant logs in for the first time (they've clearly got
 --      their link/PIN), and
 --    - the day after the draw's event_date, for anyone who never logged in
---      (hourly pg_cron job).
+--      (daily pg_cron job, see 20261208010000).
 --    participants.first_login_at records the first login so the organiser can
 --    see who's in. Participants who already have wishlist items have clearly
 --    logged in before, so they're marked and their phones removed now.
