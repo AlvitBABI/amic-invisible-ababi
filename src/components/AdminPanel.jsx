@@ -472,8 +472,11 @@ function PhoneEditor({ participant, busy, onSave }) {
         className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-normal text-[#87988A] hover:text-[#5BC58A] transition"
         title={participant.phone ? t('editPhone') : t('addPhone')}
       >
-        <Phone className="w-3 h-3" />
-        {participant.phone ? <span className="font-mono">{participant.phone}</span> : t('addPhone')}
+        {!participant.phone && participant.logged_in ? (
+          <><Check className="w-3 h-3 text-[#5BC58A]" /> <span className="text-[#83D9A5]">{t('loggedIn')}</span></>
+        ) : (
+          <><Phone className="w-3 h-3" /> {participant.phone ? <span className="font-mono">{participant.phone}</span> : t('addPhone')}</>
+        )}
         {participant.phone && <Pencil className="w-3 h-3 opacity-60" />}
       </button>
     );
@@ -519,12 +522,14 @@ function WhatsAppLink({ href, sent, onSent, label, className, children }) {
 function SendAllDialog({ participants, sent, onSent, messageFor, onClose }) {
   const { t } = useI18n();
   const withPhone = participants.filter((p) => p.phone);
-  const withoutPhone = participants.filter((p) => !p.phone);
+  const withoutPhone = participants.filter((p) => !p.phone && !p.logged_in);
+  const loggedInNoPhone = participants.filter((p) => !p.phone && p.logged_in);
   const sentCount = withPhone.filter((p) => sent[p.id]).length;
 
   return (
     <Modal title={t('sendAllTitle')} onClose={onClose}>
       <p className="text-xs text-[#B6BDAF] leading-relaxed">{t('sendAllDesc')}</p>
+      <p className="text-[11px] text-[#87988A] leading-relaxed">{t('phoneAutoDelete')}</p>
       <p className="text-xs text-[#5BC58A] font-semibold">{t('sendAllProgress', { sent: sentCount, total: withPhone.length })}</p>
       <ul className="space-y-2 overflow-y-auto">
         {withPhone.map((p) => (
@@ -546,6 +551,9 @@ function SendAllDialog({ participants, sent, onSent, messageFor, onClose }) {
       </ul>
       {withoutPhone.length > 0 && (
         <p className="text-[11px] text-[#E9BD65]">{t('noPhoneList', { names: withoutPhone.map((p) => p.name).join(', ') })}</p>
+      )}
+      {loggedInNoPhone.length > 0 && (
+        <p className="text-[11px] text-[#83D9A5]">{t('loggedInList', { names: loggedInNoPhone.map((p) => p.name).join(', ') })}</p>
       )}
     </Modal>
   );
@@ -702,7 +710,7 @@ function ParticipantTable({ className, slug, drawName, participants, drawn, busy
                           className={btn.icon}
                         />
                       ) : (
-                        <button disabled className={`${btn.icon} opacity-30`} aria-label={t('addPhoneFirst')} title={t('addPhoneFirst')}><MessageCircle className="w-3.5 h-3.5" /></button>
+                        <button disabled className={`${btn.icon} opacity-30`} aria-label={p.logged_in ? t('loggedInNoPhone') : t('addPhoneFirst')} title={p.logged_in ? t('loggedInNoPhone') : t('addPhoneFirst')}><MessageCircle className="w-3.5 h-3.5" /></button>
                       )}
                       <button onClick={() => copy(personalUrl(slug, lang, p.pin), t('personalLinkCopied', { name: p.name }))} className={btn.icon} aria-label={t('copyPersonalLink')} title={t('copyPersonalLink')}><Link2 className="w-3.5 h-3.5" /></button>
                       <button onClick={() => share(p)} className={btn.icon} aria-label={t('sharePin')} title={t('sharePin')}><Share2 className="w-3.5 h-3.5" /></button>
