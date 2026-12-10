@@ -1,6 +1,6 @@
 # 🎁 Amic Invisible
 
-A small Secret Santa web app. The organizer creates a draw, adds the participants, runs the draw and sends everyone their link. Each person then sees who they're gifting and both people's wishlists.
+A small Secret Santa web app. The organiser creates a draw, adds the participants, runs the draw and sends everyone their link. Each person then sees who they're gifting and both people's wishlists.
 
 The interface is in Catalan (default) and English.
 
@@ -8,9 +8,9 @@ The interface is in Catalan (default) and English.
 
 ## How it works
 
-### For the organizer
+### For the organiser
 
-1. Open the app and **create a draw**: give it a name, choose an organizer PIN (4–8 digits) and optionally an event date and a budget. The budget is free text, so you can write things like “20-30 €, ideally something handmade”. The name is shown at the top of every page and in the WhatsApp message, and can be changed later in Settings.
+1. Open the app and **create a draw**: give it a name, choose an organiser PIN (4–8 digits) and optionally an event date and a budget. The budget is free text, so you can write things like “20-30 €, ideally something handmade”. The name is shown at the top of every page and in the WhatsApp message, and can be changed later in Settings.
 2. **Add the participants**, one at a time or by pasting a list. Each person gets a random 4-digit PIN. Use the pencil next to a name to rename someone.
 3. Optionally, set **exclusions**: under each name, choose who that person must not gift to (for example, couples). Exclusions only work one way, so if two people shouldn't gift each other, add the exclusion on both of their rows.
 4. **Run the draw** (3 people minimum). Everyone is placed in one random chain, so nobody gets themselves, no two people get each other, and every exclusion is respected. If the exclusions make a draw impossible, the app says so.
@@ -23,19 +23,19 @@ Once the draw has been run you can still add people late (only one existing assi
 
 Wishlists are on by default. You can turn them off in **Settings**: participants then no longer see their own wishlist or the one of the person they're gifting, and can't change them. Suggestions already added are kept, and show up again if you turn wishlists back on.
 
-Keep the **organizer emergency link** somewhere safe. It opens the organizer panel without the PIN.
+Keep the **organiser emergency link** somewhere safe. It opens the organiser panel without the PIN.
 
 ### For participants
 
 - **Personal link** (`…?draw=<draw>&pin=<pin>`): click it and you're in.
 - **General link** (`…?draw=<draw>`): enter your PIN.
 
-Once in, you can see who you're gifting and their wishlist, and add ideas to your own list (if the organizer hasn't turned wishlists off). Only the person gifting you can see your list.
+Once in, you can see who you're gifting and their wishlist, and add ideas to your own list (if the organiser hasn't turned wishlists off). Only the person gifting you can see your list.
 
 ## Privacy and security
 
 - The database can only be reached through specific server-side functions. The browser never gets direct access to the tables.
-- PINs and phone numbers are stored encrypted. Only the organizer can read them, and participants never receive anyone else's PIN, phone number or assignment.
+- PINs and phone numbers are stored encrypted. Only the organiser can read them, and participants never receive anyone else's PIN, phone number or assignment.
 - After 10 failed logins in 15 minutes, logins to that draw are paused.
 - Anyone with someone's personal link can open their view, so send it only to that person. Generating a new PIN for someone stops their old link from working.
 
@@ -65,7 +65,7 @@ src/
   components/
     LoginScreen.jsx
     ParticipantView.jsx
-    AdminPanel.jsx     # organizer panel + create-draw form
+    AdminPanel.jsx     # organiser panel + create-draw form
     ui.jsx             # toasts, confirm dialog, shared styles
 supabase/migrations/   # database schema and functions
 ```
