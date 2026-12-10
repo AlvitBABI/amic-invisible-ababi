@@ -21,6 +21,8 @@ The interface is in Catalan (default) and English.
 
 Once the draw has been run you can still add people late (only one existing assignment changes), remove people (the chain is relinked automatically), generate a new PIN for someone, or **reset** it. Resetting clears every assignment but keeps participants, PINs, wishlists and exclusions; you can then change the participants or exclusions and run the draw again. Exclusions can only be changed while the draw is not run.
 
+Wishlists are on by default. You can turn them off in **Settings**: participants then no longer see their own wishlist or the one of the person they're gifting, and can't change them. Suggestions already added are kept, and show up again if you turn wishlists back on.
+
 Keep the **organizer emergency link** somewhere safe. It opens the organizer panel without the PIN.
 
 ### For participants
@@ -28,7 +30,7 @@ Keep the **organizer emergency link** somewhere safe. It opens the organizer pan
 - **Personal link** (`…?draw=<draw>&pin=<pin>`): click it and you're in.
 - **General link** (`…?draw=<draw>`): enter your PIN.
 
-Once in, you can see who you're gifting and their wishlist, and add ideas to your own list. Only the person gifting you can see your list.
+Once in, you can see who you're gifting and their wishlist, and add ideas to your own list (if the organizer hasn't turned wishlists off). Only the person gifting you can see your list.
 
 ## Privacy and security
 

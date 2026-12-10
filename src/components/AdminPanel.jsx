@@ -265,6 +265,7 @@ export default function AdminPanel({ slug, token, onLogout, onUnauthorized }) {
                 participants={participants}
                 drawName={draw.name || draw.slug}
                 drawn={drawn}
+                wishlistEnabled={draw.wishlist_enabled !== false}
                 busy={busy}
                 onRename={(p, name) => run(() => api.adminRenameParticipant(slug, token, p.id, name), () => toast(t('renamedToast', { name })))}
                 onSetExclusions={(p, ids) => run(() => api.adminSetExclusions(slug, token, p.id, ids), () => toast(t('exclusionsSaved')))}
@@ -596,7 +597,7 @@ function ExclusionsDialog({ participant, participants, busy, onSave, onClose }) 
   );
 }
 
-function ParticipantTable({ className, slug, drawName, participants, drawn, busy, onRename, onSetExclusions, onSetPhone, onResetPin, onRemove }) {
+function ParticipantTable({ className, slug, drawName, participants, drawn, wishlistEnabled, busy, onRename, onSetExclusions, onSetPhone, onResetPin, onRemove }) {
   const { t, lang } = useI18n();
   const toast = useToast();
   const [shownPins, setShownPins] = useState({});
@@ -658,7 +659,7 @@ function ParticipantTable({ className, slug, drawName, participants, drawn, busy
                 <th className="py-2 px-2">{t('colName')}</th>
                 <th className="py-2 px-2">{t('colPin')}</th>
                 {drawn && <th className="py-2 px-2">{t('colRecipient')}</th>}
-                <th className="py-2 px-2 text-center">{t('colWishes')}</th>
+                {wishlistEnabled && <th className="py-2 px-2 text-center">{t('colWishes')}</th>}
                 <th className="py-2 px-2 text-right">{t('colActions')}</th>
               </tr>
             </thead>
@@ -698,7 +699,7 @@ function ParticipantTable({ className, slug, drawName, participants, drawn, busy
                       <Hidden value={p.recipient_name} visible={shownRecipients[p.id]} onToggle={() => toggle(setShownRecipients, p.id)} showLabel={t('showRecipient')} hideLabel={t('hideRecipient')} />
                     </td>
                   )}
-                  <td className="py-2.5 px-2 text-center text-[#B6BDAF] align-top">{p.wish_count}</td>
+                  {wishlistEnabled && <td className="py-2.5 px-2 text-center text-[#B6BDAF] align-top">{p.wish_count}</td>}
                   <td className="py-2.5 px-2 align-top">
                     <div className="flex justify-end gap-0.5">
                       {p.phone ? (
@@ -748,10 +749,11 @@ function SettingsForm({ draw, busy, onSave }) {
   const [budget, setBudget] = useState(draw.budget ?? '');
   const [eventDate, setEventDate] = useState(draw.event_date ?? '');
   const [newAdminPin, setNewAdminPin] = useState('');
+  const [wishlistEnabled, setWishlistEnabled] = useState(draw.wishlist_enabled !== false);
 
   const submit = async (e) => {
     e.preventDefault();
-    if (await onSave({ name: name.trim(), budget, eventDate, newAdminPin })) setNewAdminPin('');
+    if (await onSave({ name: name.trim(), budget, eventDate, newAdminPin, wishlistEnabled })) setNewAdminPin('');
   };
 
   return (
@@ -771,6 +773,16 @@ function SettingsForm({ draw, busy, onSave }) {
       <label className="block">
         <span className="block text-xs text-[#B6BDAF] mb-1">{t('eventDate')}</span>
         <input type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} className={`${input} [color-scheme:dark]`} />
+      </label>
+      <label className="flex items-start gap-3 cursor-pointer">
+        <input
+          type="checkbox" checked={wishlistEnabled} onChange={(e) => setWishlistEnabled(e.target.checked)}
+          className="mt-0.5 w-4 h-4 accent-[#4BAE72] shrink-0"
+        />
+        <span>
+          <span className="block text-sm text-[#F8F3E7]">{t('wishlistEnabled')}</span>
+          <span className="block text-[10px] text-[#87988A] mt-0.5">{t('wishlistEnabledHint')}</span>
+        </span>
       </label>
       <label className="block">
         <span className="block text-xs text-[#B6BDAF] mb-1">{t('newAdminPin')}</span>

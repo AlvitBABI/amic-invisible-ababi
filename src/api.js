@@ -13,7 +13,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
 const KNOWN_ERRORS = new Set([
   'unauthorized', 'not_found', 'rate_limited', 'invalid_pin', 'invalid_pin_format',
   'invalid_name', 'duplicate_name', 'too_many_participants', 'already_drawn',
-  'not_drawn', 'min_3', 'invalid_text', 'too_many_items', 'invalid_budget', 'pin_in_use', 'invalid_phone', 'no_valid_draw', 'reset_first',
+  'not_drawn', 'min_3', 'invalid_text', 'too_many_items', 'invalid_budget', 'pin_in_use', 'invalid_phone', 'no_valid_draw', 'reset_first', 'wishlist_disabled',
 ]);
 
 export class ApiError extends Error {
@@ -63,7 +63,7 @@ export const api = {
     call('admin_add_participants', { p_slug: slug, p_token: token, p_names: names }),
   adminRemoveParticipant: (slug, token, id) =>
     call('admin_remove_participant', { p_slug: slug, p_token: token, p_participant_id: id }),
-  adminUpdateSettings: (slug, token, { name, budget, eventDate, newAdminPin }) =>
+  adminUpdateSettings: (slug, token, { name, budget, eventDate, newAdminPin, wishlistEnabled }) =>
     call('admin_update_settings', {
       p_slug: slug,
       p_token: token,
@@ -71,6 +71,7 @@ export const api = {
       p_event_date: toDate(eventDate),
       p_new_admin_pin: newAdminPin || null,
       p_name: name || null,
+      p_wishlist_enabled: wishlistEnabled ?? null,
     }),
   adminRenameParticipant: (slug, token, id, name) =>
     call('admin_rename_participant', { p_slug: slug, p_token: token, p_participant_id: id, p_name: name }),

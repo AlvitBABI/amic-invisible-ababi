@@ -150,6 +150,8 @@ const translations = {
     settingsDesc: "L'enllaç del sorteig no es pot canviar.",
     newAdminPin: "Nou PIN d'organitzador (opcional)",
     newAdminPinHint: 'Deixa-ho buit per mantenir el PIN actual.',
+    wishlistEnabled: 'Llistes de desitjos',
+    wishlistEnabledHint: "Si les desactives, ningú les veurà ni les podrà modificar. Els suggeriments ja afegits es guarden i tornaran a aparèixer si les reactives.",
     settingsSaved: 'Canvis guardats',
     adminLoggedIn: 'Benvingut, organitzador',
 
@@ -170,6 +172,7 @@ const translations = {
     err_invalid_budget: 'El pressupost pot tenir com a màxim 200 caràcters.',
     err_pin_in_use: 'Aquest PIN ja el fa servir un participant.',
     err_reset_first: 'Primer reinicia el sorteig.',
+    err_wishlist_disabled: "L'organitzador ha desactivat les llistes de desitjos.",
     err_no_valid_draw: "No hi ha cap sorteig possible amb aquestes exclusions. Treu-ne alguna i torna-ho a provar.",
     err_invalid_phone: 'Telèfon no vàlid. Fes servir el format +34 600 000 000.',
     err_generic: "Alguna cosa ha fallat. Torna-ho a provar.",
@@ -318,6 +321,8 @@ const translations = {
     settingsDesc: "The draw link can't be changed.",
     newAdminPin: 'New organizer PIN (optional)',
     newAdminPinHint: 'Leave empty to keep the current PIN.',
+    wishlistEnabled: 'Wishlists',
+    wishlistEnabledHint: "When off, nobody can see or change them. Suggestions already added are kept and come back if you turn wishlists on again.",
     settingsSaved: 'Changes saved',
     adminLoggedIn: 'Welcome, organizer',
 
@@ -337,6 +342,7 @@ const translations = {
     err_invalid_budget: 'The budget can be at most 200 characters.',
     err_pin_in_use: 'A participant already uses this PIN.',
     err_reset_first: 'Reset the draw first.',
+    err_wishlist_disabled: 'The organizer has turned wishlists off.',
     err_no_valid_draw: 'No draw is possible with these exclusions. Remove some and try again.',
     err_invalid_phone: 'Invalid phone number. Use the format +34 600 000 000.',
     err_generic: 'Something went wrong. Please try again.',
